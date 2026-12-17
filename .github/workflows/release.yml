@@ -84,6 +84,11 @@ on:
         type: boolean
         required: false
         default: false
+      has-macos:
+        description: "Build the macOS universal release outside the release branch. macos-15-xlarge is billed per minute even on a public repo, and a manual test run never publishes, so it is off by default"
+        type: boolean
+        required: false
+        default: false
 
     secrets:
       APPLE_CERTIFICATE:
@@ -203,6 +208,9 @@ jobs:
     timeout-minutes: 90
     name: macOS universal
     needs: [version]
+    # Only a release-branch run publishes, and this runner bills per minute even on a public
+    # repo, so a test run on main must not start it unless the caller asks with has-macos.
+    if: github.ref == 'refs/heads/release' || inputs.has-macos
     runs-on: macos-15-xlarge
     environment: release
     env:
@@ -1147,7 +1155,7 @@ jobs:
   release:
     timeout-minutes: 10
     name: Draft GitHub Release
-    if: "!cancelled() && !contains(needs.*.result, 'failure')"
+    if: "!cancelled() && !contains(needs.*.result, 'failure') && needs.macos.result == 'success'"
     needs: [version, macos, windows, linux, linux-riscv64, flatpak, arch, freebsd, web, server]
     runs-on: ubuntu-24.04
     environment: release
